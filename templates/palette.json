@@ -1,0 +1,14 @@
+{
+  "name": "four-role-gray-separable",
+  "colors": {
+    "problem": "#16324F",
+    "method": "#2D8C82",
+    "result": "#D19A00",
+    "conclusion": "#E1CCEB"
+  },
+  "ink": "#17212B",
+  "muted": "#596874",
+  "background": "#FFFFFF",
+  "avoid_red_green_opposition": true,
+  "luminance_formula": "WCAG relative luminance; adjacent role order problem,method,result,conclusion"
+}
