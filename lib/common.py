@@ -4,6 +4,13 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+CONCEPT_SHAPES = {
+    "entity": "circle",
+    "process": "hexagon",
+    "data": "document",
+    "decision": "diamond",
+}
+
 
 def read_json(path, default=None):
     path = Path(path)
