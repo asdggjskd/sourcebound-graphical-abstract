@@ -6,9 +6,10 @@ import math
 import re
 from pathlib import Path
 
+from .common import CONCEPT_SHAPES
 from .evidence import normalize_text, quote_supported, text_hash
 from .fonts import text_coverage
-from .svg import relative_luminance
+from .svg import SHAPE_LABELS, relative_luminance
 
 ROLES = ("problem", "method", "result", "conclusion")
 NUMBER_RE = re.compile(r"(?<![A-Za-z])[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
@@ -94,6 +95,7 @@ def build_data_map(graph):
                 "element_id": item.get("id"),
                 "panel": panel["role"],
                 "kind": item.get("kind", "concept"),
+                "shape": item.get("shape"),
                 "label": item.get("label") or {"from": item.get("from"), "to": item.get("to"), "relation": item.get("relation")},
                 "value": item.get("value"),
                 "value_text": item.get("value_text"),
@@ -125,6 +127,7 @@ def verify_all(graph, sources, layout, font, audit, export_info, review, missing
     normalization_details = []
     relation_ok = True
     relation_details = []
+    shape_issues = []
     for role in ROLES:
         panel = panel_lookup.get(role)
         if not panel:
@@ -169,6 +172,8 @@ def verify_all(graph, sources, layout, font, audit, export_info, review, missing
                 if not item.get("from") or not item.get("to") or relation not in {"activate", "causes", "inhibit", "bind", "associate", "transport"}:
                     relation_ok = False
                     relation_details.append({"element": item.get("id"), "reason": "Relation requires from, to, and a supported relation type."})
+            if item.get("kind", "concept") == "concept" and (item.get("shape") or "entity") not in CONCEPT_SHAPES:
+                shape_issues.append({"element": item.get("id"), "shape": item.get("shape"), "supported": list(CONCEPT_SHAPES)})
             if item.get("kind") in {"measurement", "scale"}:
                 issues = _measurement_issues(item, item_evidence)
                 if issues:
@@ -188,6 +193,7 @@ def verify_all(graph, sources, layout, font, audit, export_info, review, missing
     _check(checks, "every displayed number occurs in linked source quotes", numeric_ok, numeric_details or "All displayed numeric tokens matched")
     _check(checks, "bar lengths normalized within panel and unit group", normalization_ok, normalization_details or "Derived lengths recomputed from source values for each unit group")
     _check(checks, "relation direction and semantics explicitly defined", relation_ok, relation_details or "All relation items use supported directional or non-directional semantics")
+    _check(checks, "concept shapes use the declared visual grammar", not shape_issues, shape_issues or {"supported": CONCEPT_SHAPES, "default": "entity"})
     quote_failures = [item.get("id") for item in evidence if not quote_supported(item, source_lookup)]
     _check(checks, "verbatim source quote and locator back-check", not quote_failures and len(evidence_lookup) == len(evidence), {"evidence_count": len(evidence), "unique_evidence_ids": len(evidence_lookup), "failed_ids": quote_failures, "normalization": "whitespace only", "locator_required": True})
     colors = graph["encodings"]["palette"]["colors"]
@@ -199,7 +205,10 @@ def verify_all(graph, sources, layout, font, audit, export_info, review, missing
     channel_ok = all(channel.get("field") and channel.get("legend") for channel in graph["encodings"].get("channels", []))
     color_channel = next((channel for channel in graph["encodings"].get("channels", []) if channel.get("channel") == "color"), {})
     channel_ok = channel_ok and color_channel.get("mapping") == colors
-    _check(checks, "legend generated from encoding map", channel_ok, "Color mapping, normalized length, units policy and unused area channel are explicit")
+    shape_channel = next((channel for channel in graph["encodings"].get("channels", []) if channel.get("channel") == "shape"), {})
+    if shape_channel:
+        channel_ok = channel_ok and shape_channel.get("mapping") == CONCEPT_SHAPES
+    _check(checks, "legend generated from encoding map", channel_ok, "Color mapping, normalized length, concept-shape grammar, units policy and unused area channel are explicit")
     minimum_pt = float(audit.get("minimum_font_pt", 0))
     _check(checks, "minimum print font ≥7 pt", minimum_pt >= 7.0, {"minimum_pt": round(minimum_pt, 3)})
     geometric_whitespace = float(audit.get("whitespace_fraction", 0))
@@ -220,6 +229,9 @@ def verify_all(graph, sources, layout, font, audit, export_info, review, missing
         rendered_text.extend([panel.get("title", ""), panel.get("core_sentence", "")])
         for item in panel.get("items", []):
             rendered_text.extend(str(item.get(key, "")) for key in ("label", "value_text", "unit", "from", "to", "relation"))
+    used_shapes = [shape for shape in CONCEPT_SHAPES if any(item.get("kind", "concept") == "concept" and (item.get("shape") or "entity") == shape for panel in panels for item in panel.get("items", []))]
+    shape_language = "zh" if graph.get("language") == "zh" else "en"
+    rendered_text.extend(SHAPE_LABELS[shape_language][shape] for shape in used_shapes)
     coverage = text_coverage("\n".join(rendered_text), font)
     font_ok = bool(font.get("family")) and coverage.get("inspected") and coverage.get("supported")
     _check(checks, "selected font supports every rendered character", font_ok, {"font": font, "coverage": coverage})
