@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Flexible graphical abstract case input",
+  "type": "object",
+  "properties": {
+    "case_id": {"type": "string"},
+    "id": {"type": "string"},
+    "title": {"type": "string"},
+    "case_version": {"type": ["string", "number"]},
+    "source_files": {"type": "array", "items": {"type": "string"}},
+    "output_contract": {"type": "object", "description": "All keys are mirrored at the root of result.json."},
+    "required_inputs": {"type": "array", "items": {"type": "string"}}
+  },
+  "required": ["output_contract"],
+  "anyOf": [{"required": ["case_id"]}, {"required": ["id"]}],
+  "additionalProperties": true
+}
