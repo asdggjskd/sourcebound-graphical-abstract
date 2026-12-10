@@ -1,0 +1,10 @@
+EXAMPLE ONLY — all entities, experiments, and numbers below are synthetic and have no real-world biological meaning.
+
+We investigated whether the fictional protein Vexin alters the fictional reporter Luma in a synthetic cell model.
+The unresolved example problem is whether Vexin increases Luma reporter intensity without changing total cell count.
+For the synthetic method, cultures were assigned to control and Vexin groups, and reporter intensity was measured after 12 h.
+The example method included three independent synthetic batches and an identical imaging protocol.
+The synthetic result showed reporter intensity of 42.0 arbitrary units in the Vexin group and 18.0 arbitrary units in the control group.
+The synthetic cell count was 100 cells in each group.
+In this example, the data support an association between Vexin and higher Luma reporter intensity.
+The example conclusion is limited to this fictional system and does not establish a real biological mechanism.
