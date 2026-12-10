@@ -6,8 +6,13 @@ import json
 import math
 from pathlib import Path
 
-from .common import write_json
+from .common import CONCEPT_SHAPES, write_json
 from .fonts import fit_lines, text_width
+
+SHAPE_LABELS = {
+    "en": {"entity": "entity", "process": "process", "data": "data", "decision": "decision"},
+    "zh": {"entity": "实体", "process": "过程", "data": "数据", "decision": "判断"},
+}
 
 
 def relative_luminance(color):
@@ -73,11 +78,29 @@ def _audit_text(audit, text_id, lines, x, y, size, max_width, overflow, font, an
     })
 
 
+def _shape_parts(shape, cx, cy, color, prefix, evidence=(), radius=9):
+    shape = shape if shape in CONCEPT_SHAPES else "entity"
+    common = ' fill="' + esc(color) + '" data-shape="' + esc(shape) + '" data-evidence="' + esc(" ".join(evidence)) + '"'
+    if shape == "process":
+        points = [(cx - radius, cy), (cx - radius / 2, cy - radius), (cx + radius / 2, cy - radius), (cx + radius, cy), (cx + radius / 2, cy + radius), (cx - radius / 2, cy + radius)]
+        point_text = " ".join(f"{px:.2f},{py:.2f}" for px, py in points)
+        return ['<polygon id="' + esc(prefix) + '" points="' + point_text + '"' + common + "/>" ]
+    if shape == "data":
+        parts = ['<rect id="' + esc(prefix) + '" x="' + f"{cx - radius:.2f}" + '" y="' + f"{cy - radius:.2f}" + '" width="' + f"{2 * radius:.2f}" + '" height="' + f"{2 * radius:.2f}" + '" rx="2"' + common + "/>" ]
+        for index, offset in enumerate((-3, 3), start=1):
+            parts.append('<line id="' + esc(prefix + "-line-" + str(index)) + '" x1="' + f"{cx - radius + 3:.2f}" + '" y1="' + f"{cy + offset:.2f}" + '" x2="' + f"{cx + radius - 3:.2f}" + '" y2="' + f"{cy + offset:.2f}" + '" stroke="#FFFFFF" stroke-width="1.5"/>')
+        return parts
+    if shape == "decision":
+        point_text = f"{cx:.2f},{cy - radius - 1:.2f} {cx + radius + 1:.2f},{cy:.2f} {cx:.2f},{cy + radius + 1:.2f} {cx - radius - 1:.2f},{cy:.2f}"
+        return ['<polygon id="' + esc(prefix) + '" points="' + point_text + '"' + common + "/>" ]
+    return ['<circle id="' + esc(prefix) + '" cx="' + f"{cx:.2f}" + '" cy="' + f"{cy:.2f}" + '" r="' + f"{radius:.2f}" + '"' + common + "/>" ]
+
+
 def _concept(panel, item, x, y, width, height, color, font, layout, audit):
     evidence = item.get("evidence_ids", [])
     ink = layout["ink"]
     parts = [_rect(x, y, width, height, "#FFFFFF", color, item["id"] + "-card", evidence, 9)]
-    parts.append('<circle id="' + esc(item["id"] + "-mark") + '" cx="' + f"{x + 25:.2f}" + '" cy="' + f"{y + height / 2:.2f}" + '" r="8" fill="' + esc(color) + '" data-evidence="' + esc(" ".join(evidence)) + '"/>')
+    parts.extend(_shape_parts(item.get("shape") or "entity", x + 25, y + height / 2, color, item["id"] + "-mark", evidence, radius=8))
     size = layout["item_font"]
     lines, overflow = fit_lines(item.get("label", ""), font, size, width - 62, 2)
     baseline = y + (height - (len(lines) - 1) * size * 1.22) / 2 + size * 0.32
@@ -237,6 +260,17 @@ def render_svg(graph, layout, palette, font, svg_path, audit_path):
         svg.append(_text(label_lines, cursor + 30, footer_y - 3, layout["typography"]["footer_font"], font, ink, "legend-" + role + "-label"))
         _audit_text(audit, "legend-" + role + "-label", label_lines, cursor + 30, footer_y - 3, layout["typography"]["footer_font"], 240, label_overflow, font, container=[0, 0, width, height])
         cursor += 42 + text_width(label, font, layout["typography"]["footer_font"])
+    used_shapes = [shape for shape in CONCEPT_SHAPES if any(item.get("kind", "concept") == "concept" and (item.get("shape") or "entity") == shape for panel in graph["panels"] for item in panel.get("items", []))]
+    audit["shape_legend"] = []
+    shape_start = width - margin["right"] - len(used_shapes) * 170
+    for index, shape in enumerate(used_shapes):
+        shape_x = shape_start + index * 170
+        svg.extend(_shape_parts(shape, shape_x + 11, footer_y - 11, palette["muted"], "legend-shape-" + shape, radius=9))
+        label = SHAPE_LABELS["zh" if graph.get("language") == "zh" else "en"][shape]
+        label_lines, label_overflow = fit_lines(label, font, layout["typography"]["footer_font"], 125, 1)
+        svg.append(_text(label_lines, shape_x + 32, footer_y - 3, layout["typography"]["footer_font"], font, ink, "legend-shape-" + shape + "-label"))
+        _audit_text(audit, "legend-shape-" + shape + "-label", label_lines, shape_x + 32, footer_y - 3, layout["typography"]["footer_font"], 125, label_overflow, font, container=[0, 0, width, height])
+        audit["shape_legend"].append({"shape": shape, "label": label, "element_id": "legend-shape-" + shape})
     svg.append('</g>')
     note = "条长：面板内同单位归一化；标签保留源数值与单位。证据：result.json / data_map.json" if graph.get("language") == "zh" else "Length: within-panel, same-unit normalized magnitude; labels retain source values and units. Evidence: result.json / data_map.json"
     note_lines, note_overflow = fit_lines(note, font, layout["typography"]["footer_font"], width - margin["left"] - margin["right"], 1)
