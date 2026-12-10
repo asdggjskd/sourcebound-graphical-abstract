@@ -21,18 +21,19 @@ Without `--prepare-only` or `--render-only`, the entry point performs both phase
 - `case.json`: `case_id` (or `id`), `output_contract`, and referenced local material. Common field aliases are tolerated, but runtime contract keys are mirrored verbatim.
 - `task.md`: drawing or editing instructions, canvas constraints, and target context.
 - Materials: text, Markdown, JSON, CSV/TSV, PDF, existing SVG, and image references. PDF extraction uses `pdftotext` or PyMuPDF; SVG text nodes receive element locators. For image-only PDFs or raster images, the agent can create `work/transcriptions.json` as `{"records":[{"source_id":"source-001","text":"reviewed transcription","page":1,"method":"ocr_or_native_visual_review","reviewer":"harness_agent"}]}`. The derived source inherits the original hash and requires exact quotes; unreviewed or unmatched transcriptions are rejected.
-- `work/panels.json`: four roles, one core sentence each, and up to three items. Relation items distinguish activation/causation, inhibition, binding/association, and transport. Measurement items retain source value text and units; bar length is recomputed from source values using only within-panel, same-unit normalized magnitude.
+- `work/panels.json`: four roles, one core sentence each, and up to three items. Relation items distinguish activation/causation, inhibition, binding/association, and transport. Concept items can declare `shape=entity/process/data/decision`; omitted shapes remain backward-compatible as `entity`. Measurement items retain source value text and units; bar length is recomputed from source values using only within-panel, same-unit normalized magnitude.
 - `work/evidence.json`: `id`, `claim`, `source_id`, page/row/line/field locator, and exact quote. Only whitespace normalization is allowed during back-checking.
 - `work/review.json`: records the native agent's source review and residual uncertainty. This attestation does not override failed mechanical checks.
 
 Illustrative item syntax (field names only; values must come from the actual case):
 
 ```json
+{"id":"problem-entity-1","kind":"concept","shape":"entity","label":"Source entity","evidence_ids":["ev-source-id"]}
 {"id":"method-relation-1","kind":"relation","from":"Source entity","to":"Target entity","relation":"activate","evidence_ids":["ev-source-id"]}
 {"id":"result-measurement-1","kind":"measurement","label":"Source group","value":42.0,"value_text":"42.0 arbitrary units","unit":"arbitrary units","evidence_ids":["ev-source-id"]}
 ```
 
-Supported relation semantics are directional arrow for `activate`/`causes`, T-bar for `inhibit`, double-dot for `bind`/`associate`, and dashed heavy arrow for `transport`. Normalized lengths are derived at render time and need not be hand-computed.
+Supported relation semantics are directional arrow for `activate`/`causes`, T-bar for `inhibit`, double-dot for `bind`/`associate`, and dashed heavy arrow for `transport`. Concept symbols are circle for `entity`, hexagon for `process`, document for `data`, and diamond for `decision`; only shapes actually used appear in the legend. Normalized lengths are derived at render time and need not be hand-computed.
 
 ## Outputs
 
