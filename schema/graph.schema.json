@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Source-bound four-panel intermediate representation",
+  "type": "object",
+  "required": ["case_id", "title", "panels", "encodings", "evidence", "sources"],
+  "properties": {
+    "case_id": {"type": "string"},
+    "title": {"type": "string"},
+    "source_version": {"type": ["string", "number"]},
+    "panels": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["role", "order", "title", "core_sentence", "evidence_ids", "items"],
+        "properties": {
+          "role": {"enum": ["problem", "method", "result", "conclusion"]},
+          "order": {"type": "integer", "minimum": 1, "maximum": 4},
+          "core_sentence": {"type": "string"},
+          "evidence_ids": {"type": "array", "items": {"type": "string"}},
+          "items": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "required": ["id", "kind", "evidence_ids"],
+              "properties": {
+                "kind": {"enum": ["concept", "measurement", "relation", "scale", "missing"]},
+                "evidence_ids": {"type": "array", "items": {"type": "string"}},
+                "value": {"type": "number"},
+                "value_text": {"type": "string"},
+                "unit": {"type": "string"},
+                "normalized_value": {"type": "number", "minimum": 0, "maximum": 1},
+                "from": {"type": "string"},
+                "to": {"type": "string"},
+                "relation": {"enum": ["activate", "causes", "inhibit", "bind", "associate", "transport"]}
+              }
+            }
+          }
+        }
+      }
+    },
+    "encodings": {"type": "object"},
+    "evidence": {"type": "array"},
+    "sources": {"type": "array"}
+  }
+}
