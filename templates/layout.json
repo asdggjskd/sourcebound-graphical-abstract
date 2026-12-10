@@ -1,0 +1,8 @@
+{
+  "canvas": {"width_mm": 180, "height_mm": 120, "units_per_mm": 10},
+  "margins": {"left": 60, "right": 60, "top": 140, "bottom": 100},
+  "panel": {"horizontal_gap": 36, "vertical_gap": 30, "header_height": 54, "core_font": 25.5, "item_font": 25.0},
+  "typography": {"title_font": 42, "role_font": 28, "footer_font": 25.0, "minimum_print_pt": 7.0},
+  "export": {"png_dpi": 300, "pdf": true, "gray_preview": true},
+  "constraints": {"minimum_whitespace_fraction": 0.08, "maximum_items_per_panel": 3, "maximum_colors": 6, "gray_adjacent_minimum_percent": 12.0}
+}
