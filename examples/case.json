@@ -1,0 +1,20 @@
+{
+  "case_id": "example-synthetic-001",
+  "case_version": "example-v1",
+  "title": "EXAMPLE ONLY: fictional Vexin and Luma reporter study",
+  "source_files": ["source.txt"],
+  "required_inputs": ["case_id", "output_contract", "source_files"],
+  "output_contract": {
+    "case_id": {"type": "string"},
+    "case_status": {"type": "string"},
+    "editable_source": {"type": "string", "description": "Relative path to the editable SVG"},
+    "exports": {"type": "array", "description": "Rendered PDF and 300 dpi PNG"},
+    "main_result": {"type": "object", "description": "Four panels and artifact references"},
+    "source_mapping": {"type": "object"},
+    "evidence": {"type": "array"},
+    "verification": {"type": "array"},
+    "change_log": {"type": "array"},
+    "missing_information": {"type": "array"},
+    "uncertainty": {"type": "array"}
+  }
+}
