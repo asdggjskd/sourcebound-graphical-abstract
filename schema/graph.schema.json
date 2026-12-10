@@ -27,6 +27,7 @@
               "required": ["id", "kind", "evidence_ids"],
               "properties": {
                 "kind": {"enum": ["concept", "measurement", "relation", "scale", "missing"]},
+                "shape": {"enum": ["entity", "process", "data", "decision"], "description": "Optional concept-card symbol; omitted shapes render as entity."},
                 "evidence_ids": {"type": "array", "items": {"type": "string"}},
                 "value": {"type": "number"},
                 "value_text": {"type": "string"},
