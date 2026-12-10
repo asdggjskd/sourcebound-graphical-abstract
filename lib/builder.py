@@ -6,7 +6,7 @@ import math
 import re
 from pathlib import Path
 
-from .common import write_json
+from .common import CONCEPT_SHAPES, write_json
 from .evidence import catalog_payload, make_evidence, public_source
 
 ROLES = ("problem", "method", "result", "conclusion")
@@ -14,6 +14,7 @@ ROLE_TITLES = {
     "en": {"problem": "PROBLEM", "method": "METHOD", "result": "RESULT", "conclusion": "CONCLUSION"},
     "zh": {"problem": "问题", "method": "方法", "result": "结果", "conclusion": "结论"},
 }
+DEFAULT_CONCEPT_SHAPES = {"problem": "entity", "method": "process", "result": "data", "conclusion": "decision"}
 
 
 def _language(bundle, candidates):
@@ -153,6 +154,7 @@ def build_intermediate(bundle, sources, candidates, source_issues, work_dir, lay
                 items = [{
                     "id": role + "-concept-" + str(index),
                     "kind": "concept",
+                    "shape": DEFAULT_CONCEPT_SHAPES[role],
                     "label": clause,
                     "evidence_ids": [evidence_item["id"]],
                 } for index, clause in enumerate(_clauses(claim), start=1)]
@@ -193,6 +195,7 @@ def build_intermediate(bundle, sources, candidates, source_issues, work_dir, lay
             {"channel": "color", "field": "panel.role", "dimension": "categorical", "unit": "not_applicable", "legend": "Four fixed panel roles", "mapping": palette["colors"]},
             {"channel": "length", "field": "panel.items.normalized_value", "dimension": "ratio", "unit": "within-panel normalized magnitude", "legend": "Bar length is normalized within each panel and unit group; printed labels retain source values and units"},
             {"channel": "brightness", "field": "panel.role", "dimension": "categorical", "unit": "WCAG relative luminance", "legend": "Adjacent roles differ by at least 12 percentage points in relative luminance"},
+            {"channel": "shape", "field": "panel.items.shape", "dimension": "categorical", "unit": "not_applicable", "legend": "Concept symbol distinguishes entity, process, data and decision", "mapping": CONCEPT_SHAPES},
         ],
         "unused_channels": [{"channel": "area", "reason": "No area encoding is used unless a source-supplied sample size is explicitly mapped."}],
         "gray_threshold_percent": 12.0,
