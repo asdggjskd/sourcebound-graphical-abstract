@@ -6,7 +6,7 @@ import math
 import re
 from pathlib import Path
 
-from .common import CONCEPT_SHAPES, write_json
+from .common import write_json
 from .evidence import catalog_payload, make_evidence, public_source
 
 ROLES = ("problem", "method", "result", "conclusion")
@@ -14,7 +14,6 @@ ROLE_TITLES = {
     "en": {"problem": "PROBLEM", "method": "METHOD", "result": "RESULT", "conclusion": "CONCLUSION"},
     "zh": {"problem": "问题", "method": "方法", "result": "结果", "conclusion": "结论"},
 }
-DEFAULT_CONCEPT_SHAPES = {"problem": "entity", "method": "process", "result": "data", "conclusion": "decision"}
 
 
 def _language(bundle, candidates):
@@ -62,12 +61,12 @@ def _select(role, candidates, used):
 def _clauses(claim):
     pieces = re.split(r"(?:;|；|,|，|\band\b|\bwhile\b)\s*", claim)
     cleaned = [piece.strip(" .;…") for piece in pieces if 3 <= len(piece.strip()) <= 180]
-    return cleaned[:3] or [claim[:180]]
+    return cleaned[:4] or [claim[:180]]
 
 
 def _measurement_items(role, claim, evidence_id, candidate):
     items = []
-    for index, value_text in enumerate(candidate["numbers"][:3], start=1):
+    for index, value_text in enumerate(candidate["numbers"][:4], start=1):
         match = re.search(r"[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?", value_text)
         if not match:
             continue
@@ -79,14 +78,16 @@ def _measurement_items(role, claim, evidence_id, candidate):
         position = claim.find(value_text)
         if position >= 0:
             following = claim[position + len(value_text):]
-            group = re.match(r"\s+(?:in|for)\s+(?:the\s+)?([^,.;]+?)(?=\s+and\b|\s+vs\b|[.!?;，；。]|$)", following, flags=re.IGNORECASE)
+            group = re.match(r"\s*(?:(?P<qualifier>[A-Za-z][A-Za-z _+\-/]{0,60}?)\s+)?(?:in|for)\s+(?:the\s+)?(?P<group>[^,.;]+?)(?=\s+and\b|\s+vs\b|[,.!?;，；。]|$)", following, flags=re.IGNORECASE)
             if group:
-                label = group.group(1).strip()
+                qualifier = (group.group("qualifier") or "").strip()
+                label = (qualifier + " in " if qualifier and qualifier.casefold() != unit.casefold() else "") + group.group("group").strip()
             elif re.match(r"\s*后(?:测量|测定)", following):
                 label = "测量时间"
             else:
                 start = max(-1, claim.rfind(",", 0, position), claim.rfind(";", 0, position), claim.rfind("，", 0, position), claim.rfind("；", 0, position)) + 1
                 prefix = claim[start:position].strip(" ,;，；")
+                prefix = re.sub(r"^(?:and|or)\s+", "", prefix, flags=re.IGNORECASE)
                 prefix = re.split(r"为|=|达到|达", prefix, maxsplit=1)[0] if re.search(r"为|=|达到|达", prefix) else prefix
                 prefix = re.sub(r"^(?:结果显示|结果表明|观察到|并在|在|于)\s*", "", prefix).strip()
                 label = prefix or value_text
@@ -154,7 +155,6 @@ def build_intermediate(bundle, sources, candidates, source_issues, work_dir, lay
                 items = [{
                     "id": role + "-concept-" + str(index),
                     "kind": "concept",
-                    "shape": DEFAULT_CONCEPT_SHAPES[role],
                     "label": clause,
                     "evidence_ids": [evidence_item["id"]],
                 } for index, clause in enumerate(_clauses(claim), start=1)]
@@ -165,7 +165,7 @@ def build_intermediate(bundle, sources, candidates, source_issues, work_dir, lay
                 "core_sentence": claim,
                 "status": "draft",
                 "evidence_ids": [evidence_item["id"]],
-                "items": items[:3],
+                "items": items[:4],
             })
         else:
             reason = "No eligible source sentence was available for the " + role + " panel."
@@ -195,7 +195,6 @@ def build_intermediate(bundle, sources, candidates, source_issues, work_dir, lay
             {"channel": "color", "field": "panel.role", "dimension": "categorical", "unit": "not_applicable", "legend": "Four fixed panel roles", "mapping": palette["colors"]},
             {"channel": "length", "field": "panel.items.normalized_value", "dimension": "ratio", "unit": "within-panel normalized magnitude", "legend": "Bar length is normalized within each panel and unit group; printed labels retain source values and units"},
             {"channel": "brightness", "field": "panel.role", "dimension": "categorical", "unit": "WCAG relative luminance", "legend": "Adjacent roles differ by at least 12 percentage points in relative luminance"},
-            {"channel": "shape", "field": "panel.items.shape", "dimension": "categorical", "unit": "not_applicable", "legend": "Concept symbol distinguishes entity, process, data and decision", "mapping": CONCEPT_SHAPES},
         ],
         "unused_channels": [{"channel": "area", "reason": "No area encoding is used unless a source-supplied sample size is explicitly mapped."}],
         "gray_threshold_percent": 12.0,
