@@ -19,6 +19,7 @@ from lib.builder import ROLES, build_intermediate, normalize_measurements
 from lib.caseio import load_case
 from lib.common import read_json, write_json
 from lib.evidence import extract_sources, load_transcriptions, public_source, text_hash
+from lib.editing import write_edit_template
 from lib.export import export_all
 from lib.fonts import discover_font
 from lib.probe import write_probe
@@ -45,7 +46,7 @@ def _default_work(out):
 GENERATED_ARTIFACTS = (
     "graphical_abstract.svg", "graphical_abstract.pdf", "graphical_abstract.png", "preview_gray.png", "source_original.svg",
     "brief.json", "panels.json", "encodings.json", "evidence.json", "graph.json", "sources.json", "data_map.json",
-    "layout_audit.json", "export_report.json", "change_log.json",
+    "layout_audit.json", "export_report.json", "change_log.json", "edit_audit.json",
 )
 
 
@@ -326,6 +327,8 @@ def main():
         resume_reviewed = not args.prepare_only and existing_review.get("status") == "reviewed" and all((work / name).is_file() for name in ("brief.json", "panels.json", "encodings.json", "evidence.json"))
         if not args.render_only and not resume_reviewed:
             build_intermediate(bundle, sources, candidates, source_issues, work, layout, palette)
+        if not args.render_only:
+            write_edit_template(work, sources)
         if args.prepare_only:
             return 0
         reviewed_layout = read_json(work / "layout.json", layout)
