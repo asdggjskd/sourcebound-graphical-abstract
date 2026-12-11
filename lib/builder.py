@@ -58,29 +58,10 @@ def _select(role, candidates, used):
     return ordered[0]
 
 
-_DRAFT_DISCOURSE_ONLY = {
-    "and", "or", "while", "here", "overall", "in conclusion", "in addition", "furthermore", "moreover",
-    "in this example", "in this study", "in the present study", "we investigated", "we evaluated", "we examined",
-    "results showed", "the results showed", "the result showed",
-    "并且", "同时", "例如", "总之", "综上", "在本例中", "在本研究中", "本研究中", "结果表明", "结果显示",
-}
-
-
-def _content_key(text):
-    return re.sub(r"\s+", " ", str(text or "")).strip(" .;…。；，,").casefold()
-
-
 def _clauses(claim):
     pieces = re.split(r"(?:;|；|,|，|\band\b|\bwhile\b)\s*", claim)
-    claim_key = _content_key(claim)
-    cleaned = []
-    for piece in pieces:
-        label = piece.strip(" .;…。；")
-        key = _content_key(label)
-        if not 3 <= len(label) <= 180 or key == claim_key or key in _DRAFT_DISCOURSE_ONLY:
-            continue
-        cleaned.append(label)
-    return cleaned[:3]
+    cleaned = [piece.strip(" .;…") for piece in pieces if 3 <= len(piece.strip()) <= 180]
+    return cleaned[:3] or [claim[:180]]
 
 
 def _measurement_items(role, claim, evidence_id, candidate):

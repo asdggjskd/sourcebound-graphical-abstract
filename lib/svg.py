@@ -139,9 +139,9 @@ def _relation(panel, item, x, y, width, height, color, font, layout, audit):
     parts.append('<line id="' + esc(item["id"] + "-edge") + '" x1="' + f"{start_x:.2f}" + '" y1="' + f"{center_y:.2f}" + '" x2="' + f"{end_x:.2f}" + '" y2="' + f"{center_y:.2f}" + '" stroke="' + esc(color) + '" stroke-width="' + str(width_stroke) + '"' + dash + marker + ' data-relation="' + esc(relation) + '" data-evidence="' + esc(" ".join(evidence)) + '"/>')
     if relation == "inhibit":
         parts.append('<line id="' + esc(item["id"] + "-tbar") + '" x1="' + f"{end_x:.2f}" + '" y1="' + f"{center_y - 12:.2f}" + '" x2="' + f"{end_x:.2f}" + '" y2="' + f"{center_y + 12:.2f}" + '" stroke="' + esc(color) + '" stroke-width="3"/>')
-    label_lines, label_overflow = fit_lines(relation, font, 25.0, 106, 1)
+    label_lines, label_overflow = fit_lines(relation, font, 25.0, 118, 1)
     parts.append(_text(label_lines, start_x + 45, center_y - 10, 25.0, font, layout["muted"], item["id"] + "-relation-label", evidence, anchor="middle"))
-    _audit_text(audit, item["id"] + "-relation-label", label_lines, start_x + 45, center_y - 10, 25.0, 106, label_overflow, font, anchor="middle", container=[x, y, width, height])
+    _audit_text(audit, item["id"] + "-relation-label", label_lines, start_x + 45, center_y - 10, 25.0, 118, label_overflow, font, anchor="middle", container=[x, y, width, height])
     return parts
 
 
