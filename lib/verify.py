@@ -135,7 +135,7 @@ def verify_all(graph, sources, layout, font, audit, export_info, review, missing
         panel_evidence = [evidence_lookup[item] for item in ids if item in evidence_lookup]
         if not panel.get("core_sentence") or "Missing source-supported" in panel.get("core_sentence", "") or not ids:
             core_ok = False
-        if len(panel.get("items", [])) > 4:
+        if len(panel.get("items", [])) > 3:
             item_limit_ok = False
         if len(ids) != len(panel_evidence):
             references_ok = False
@@ -183,7 +183,7 @@ def verify_all(graph, sources, layout, font, audit, export_info, review, missing
                     numeric_ok = False
                     numeric_details.append({"element": item.get("id"), "unsupported_numbers": missing_numbers})
     _check(checks, "one sourced core sentence per panel", core_ok, "Four non-placeholder core sentences with evidence IDs")
-    _check(checks, "maximum four scientific items per panel", item_limit_ok, {role: len(panel_lookup.get(role, {}).get("items", [])) for role in ROLES})
+    _check(checks, "maximum three scientific items per panel", item_limit_ok, {role: len(panel_lookup.get(role, {}).get("items", [])) for role in ROLES})
     _check(checks, "all panel and item evidence references resolve", references_ok, "Evidence IDs are shared with data_map.json")
     _check(checks, "every displayed number occurs in linked source quotes", numeric_ok, numeric_details or "All displayed numeric tokens matched")
     _check(checks, "bar lengths normalized within panel and unit group", normalization_ok, normalization_details or "Derived lengths recomputed from source values for each unit group")

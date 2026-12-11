@@ -80,7 +80,7 @@ def _concept(panel, item, x, y, width, height, color, font, layout, audit):
     parts.append('<circle id="' + esc(item["id"] + "-mark") + '" cx="' + f"{x + 25:.2f}" + '" cy="' + f"{y + height / 2:.2f}" + '" r="8" fill="' + esc(color) + '" data-evidence="' + esc(" ".join(evidence)) + '"/>')
     size = layout["item_font"]
     lines, overflow = fit_lines(item.get("label", ""), font, size, width - 62, 2)
-    baseline = max(y + size, y + (height - (len(lines) - 1) * size * 1.22) / 2 + size * 0.32)
+    baseline = y + (height - (len(lines) - 1) * size * 1.22) / 2 + size * 0.32
     parts.append(_text(lines, x + 46, baseline, size, font, ink, item["id"] + "-label", evidence))
     _audit_text(audit, item["id"] + "-label", lines, x + 46, baseline, size, width - 62, overflow, font, container=[x, y, width, height])
     return parts
@@ -93,7 +93,7 @@ def _measurement(panel, item, x, y, width, height, color, font, layout, audit):
     size = layout["item_font"]
     label_width = width * 0.53
     lines, overflow = fit_lines(item.get("label", ""), font, size, label_width - 20, 2)
-    baseline = y + (25 if height < 64 else 27)
+    baseline = y + 27
     parts.append(_text(lines, x + 16, baseline, size, font, ink, item["id"] + "-label", evidence))
     _audit_text(audit, item["id"] + "-label", lines, x + 16, baseline, size, label_width - 20, overflow, font, container=[x, y, width, height])
     bar_x = x + label_width + 12
@@ -139,10 +139,9 @@ def _relation(panel, item, x, y, width, height, color, font, layout, audit):
     parts.append('<line id="' + esc(item["id"] + "-edge") + '" x1="' + f"{start_x:.2f}" + '" y1="' + f"{center_y:.2f}" + '" x2="' + f"{end_x:.2f}" + '" y2="' + f"{center_y:.2f}" + '" stroke="' + esc(color) + '" stroke-width="' + str(width_stroke) + '"' + dash + marker + ' data-relation="' + esc(relation) + '" data-evidence="' + esc(" ".join(evidence)) + '"/>')
     if relation == "inhibit":
         parts.append('<line id="' + esc(item["id"] + "-tbar") + '" x1="' + f"{end_x:.2f}" + '" y1="' + f"{center_y - 12:.2f}" + '" x2="' + f"{end_x:.2f}" + '" y2="' + f"{center_y + 12:.2f}" + '" stroke="' + esc(color) + '" stroke-width="3"/>')
-    label_lines, label_overflow = fit_lines(relation, font, 25.0, 118, 1)
-    relation_baseline = max(y + 25.0, center_y - 10)
-    parts.append(_text(label_lines, start_x + 45, relation_baseline, 25.0, font, layout["muted"], item["id"] + "-relation-label", evidence, anchor="middle"))
-    _audit_text(audit, item["id"] + "-relation-label", label_lines, start_x + 45, relation_baseline, 25.0, 118, label_overflow, font, anchor="middle", container=[x, y, width, height])
+    label_lines, label_overflow = fit_lines(relation, font, 25.0, 106, 1)
+    parts.append(_text(label_lines, start_x + 45, center_y - 10, 25.0, font, layout["muted"], item["id"] + "-relation-label", evidence, anchor="middle"))
+    _audit_text(audit, item["id"] + "-relation-label", label_lines, start_x + 45, center_y - 10, 25.0, 106, label_overflow, font, anchor="middle", container=[x, y, width, height])
     return parts
 
 
@@ -205,12 +204,10 @@ def render_svg(graph, layout, palette, font, svg_path, audit_path):
         core_baseline = y + 88
         svg.append(_text(core_lines, x + 22, core_baseline, core_size, font, ink, role + "-core", evidence, weight="500"))
         _audit_text(audit, role + "-core", core_lines, x + 22, core_baseline, core_size, panel_width - 44, core_overflow, font, container=[x, y, panel_width, panel_height])
-        items = panel.get("items", [])[:4]
-        compact_four = len(items) == 4
-        item_y_start = y + (196 if compact_four else 220)
-        item_gap = 6 if compact_four else 8
-        item_bottom = 6 if compact_four else 15
-        item_available = panel_height - (item_y_start - y) - item_bottom
+        items = panel.get("items", [])[:3]
+        item_y_start = y + 220
+        item_available = panel_height - 235
+        item_gap = 8
         item_height = (item_available - item_gap * max(0, len(items) - 1)) / max(1, len(items))
         item_height = min(78, item_height)
         item_layout = dict(layout["panel"], ink=ink, muted=palette["muted"])

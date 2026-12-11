@@ -58,15 +58,34 @@ def _select(role, candidates, used):
     return ordered[0]
 
 
+_DRAFT_DISCOURSE_ONLY = {
+    "and", "or", "while", "here", "overall", "in conclusion", "in addition", "furthermore", "moreover",
+    "in this example", "in this study", "in the present study", "we investigated", "we evaluated", "we examined",
+    "results showed", "the results showed", "the result showed",
+    "并且", "同时", "例如", "总之", "综上", "在本例中", "在本研究中", "本研究中", "结果表明", "结果显示",
+}
+
+
+def _content_key(text):
+    return re.sub(r"\s+", " ", str(text or "")).strip(" .;…。；，,").casefold()
+
+
 def _clauses(claim):
     pieces = re.split(r"(?:;|；|,|，|\band\b|\bwhile\b)\s*", claim)
-    cleaned = [piece.strip(" .;…") for piece in pieces if 3 <= len(piece.strip()) <= 180]
-    return cleaned[:4] or [claim[:180]]
+    claim_key = _content_key(claim)
+    cleaned = []
+    for piece in pieces:
+        label = piece.strip(" .;…。；")
+        key = _content_key(label)
+        if not 3 <= len(label) <= 180 or key == claim_key or key in _DRAFT_DISCOURSE_ONLY:
+            continue
+        cleaned.append(label)
+    return cleaned[:3]
 
 
 def _measurement_items(role, claim, evidence_id, candidate):
     items = []
-    for index, value_text in enumerate(candidate["numbers"][:4], start=1):
+    for index, value_text in enumerate(candidate["numbers"][:3], start=1):
         match = re.search(r"[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?", value_text)
         if not match:
             continue
@@ -78,16 +97,14 @@ def _measurement_items(role, claim, evidence_id, candidate):
         position = claim.find(value_text)
         if position >= 0:
             following = claim[position + len(value_text):]
-            group = re.match(r"\s*(?:(?P<qualifier>[A-Za-z][A-Za-z _+\-/]{0,60}?)\s+)?(?:in|for)\s+(?:the\s+)?(?P<group>[^,.;]+?)(?=\s+and\b|\s+vs\b|[,.!?;，；。]|$)", following, flags=re.IGNORECASE)
+            group = re.match(r"\s+(?:in|for)\s+(?:the\s+)?([^,.;]+?)(?=\s+and\b|\s+vs\b|[.!?;，；。]|$)", following, flags=re.IGNORECASE)
             if group:
-                qualifier = (group.group("qualifier") or "").strip()
-                label = (qualifier + " in " if qualifier and qualifier.casefold() != unit.casefold() else "") + group.group("group").strip()
+                label = group.group(1).strip()
             elif re.match(r"\s*后(?:测量|测定)", following):
                 label = "测量时间"
             else:
                 start = max(-1, claim.rfind(",", 0, position), claim.rfind(";", 0, position), claim.rfind("，", 0, position), claim.rfind("；", 0, position)) + 1
                 prefix = claim[start:position].strip(" ,;，；")
-                prefix = re.sub(r"^(?:and|or)\s+", "", prefix, flags=re.IGNORECASE)
                 prefix = re.split(r"为|=|达到|达", prefix, maxsplit=1)[0] if re.search(r"为|=|达到|达", prefix) else prefix
                 prefix = re.sub(r"^(?:结果显示|结果表明|观察到|并在|在|于)\s*", "", prefix).strip()
                 label = prefix or value_text
@@ -165,7 +182,7 @@ def build_intermediate(bundle, sources, candidates, source_issues, work_dir, lay
                 "core_sentence": claim,
                 "status": "draft",
                 "evidence_ids": [evidence_item["id"]],
-                "items": items[:4],
+                "items": items[:3],
             })
         else:
             reason = "No eligible source sentence was available for the " + role + " panel."
