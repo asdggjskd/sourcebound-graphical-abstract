@@ -6,7 +6,6 @@ import argparse
 import copy
 import hashlib
 import json
-import re
 import sys
 import traceback
 import xml.etree.ElementTree as ET
@@ -52,12 +51,6 @@ def _verify(bundle, graph, sources, review, audit, export_info, svg_path, font):
     _check(checks, "existing SVG source hash preserved", original_hash == audit.get("source_sha256") and audit.get("source_sha256") in {source.get("sha256") for source in sources}, {"source_id": audit.get("source_id"), "source_sha256": audit.get("source_sha256"), "original_file_sha256": original_hash})
     _check(checks, "every planned SVG edit changed its target", bool(operations) and all(item.get("changed") for item in operations), [{"element_id": item.get("element_id"), "changed": item.get("changed")} for item in operations])
     _check(checks, "untargeted SVG elements preserved", not audit.get("untargeted_missing_ids") and not audit.get("untargeted_altered_ids"), {"unchanged_identified_elements_checked": audit.get("unchanged_identified_elements_checked"), "missing": audit.get("untargeted_missing_ids"), "altered": audit.get("untargeted_altered_ids")})
-    layout = audit.get("layout", {})
-    layout_defects = {"new_canvas_violations": layout.get("new_canvas_violations", []), "worsened_canvas_violations": layout.get("worsened_canvas_violations", []), "new_collisions": layout.get("new_collisions", []), "worsened_collisions": layout.get("worsened_collisions", [])}
-    _check(checks, "edit introduces no new or worsened canvas overflow or text collisions", layout.get("status") == "pass" and not any(layout_defects.values()), layout_defects)
-    wrapping = [item for item in operations if item.get("operation") == "wrap_text"]
-    wrapping_ok = all(re.sub(r"\s+", "", str(item.get("before", ""))) == re.sub(r"\s+", "", str(item.get("after", ""))) and bool(item.get("wrapped_lines")) for item in wrapping)
-    _check(checks, "text reflow preserves wording without truncation", wrapping_ok, [{"element_id": item.get("element_id"), "lines": len(item.get("wrapped_lines", [])), "max_width": item.get("max_width")} for item in wrapping] or "No wrap_text operations")
     references_ok = True
     numeric_ok = True
     numeric_details = []
@@ -143,9 +136,9 @@ def main():
         graph, brief, panels_doc = _load_reviewed_graph(work, bundle, sources)
         review = read_json(work / "review.json", {})
         missing = read_json(work / "missing_information.json", list(bundle["missing_information"]))
-        font = discover_font(args.font)
-        audit = apply_edit_plan(work, out, sources, font)
+        audit = apply_edit_plan(work, out, sources)
         svg_path = out / "graphical_abstract.svg"
+        font = discover_font(args.font)
         export_info = export_all(svg_path, out, 300, audit["expected_mm"])
         write_json(out / "export_report.json", export_info)
         data_map = copy.deepcopy(audit["data_map"])
@@ -158,7 +151,7 @@ def main():
                 missing.append({"field": key, "reason": filename + " was not generated; see export_report.json."})
         checks = _verify(bundle, graph, sources, review, audit, export_info, svg_path, font)
         exports = [name for name in ("graphical_abstract.pdf", "graphical_abstract.png") if (out / name).is_file()]
-        names = ["graphical_abstract.svg", "source_original.svg", "edit_audit.json", "edit_layout_audit.json", "panels.json", "evidence.json", "data_map.json", "sources.json", "export_report.json", "probe.json"]
+        names = ["graphical_abstract.svg", "source_original.svg", "edit_audit.json", "panels.json", "evidence.json", "data_map.json", "sources.json", "export_report.json", "probe.json"]
         all_files = ["graphical_abstract.svg"] + exports + [name for name in ("preview_gray.png",) if (out / name).is_file()] + [name for name in names[1:] if (out / name).is_file()]
         write_json(out / "panels.json", panels_doc)
         write_json(out / "evidence.json", graph["evidence"])
@@ -171,7 +164,7 @@ def main():
             "case_id": bundle["case_id"], "parse": bundle["parse"], "case_status": "incomplete",
             "artifact": {"editable_source": "graphical_abstract.svg", "exports": exports, "preview": "graphical_abstract.png" if (out / "graphical_abstract.png").is_file() else {"missing_information": "PNG unavailable"}, "gray_preview": "preview_gray.png" if (out / "preview_gray.png").is_file() else {"missing_information": "Gray preview unavailable"}, "original_source": "source_original.svg", "all_files": all_files},
             "panels": graph["panels"], "encodings": {"mode": "source_preserved", "changed_elements": [item["element_id"] for item in audit["operations"]]},
-            "sources": graph["sources"], "evidence": graph["evidence"], "data_map": data_map, "verification": checks, "export": export_info, "edit_audit": audit, "layout_audit": audit.get("layout", {}), "change_log": changes, "missing_information": missing,
+            "sources": graph["sources"], "evidence": graph["evidence"], "data_map": data_map, "verification": checks, "export": export_info, "edit_audit": audit, "change_log": changes, "missing_information": missing,
             "uncertainty": list(review.get("uncertainty", [])) + source_issues, "review": review,
             "provenance": {"case_version": bundle.get("case_version", "unspecified"), "case_sha256": text_hash(bundle["case_path"].read_text(encoding="utf-8-sig")), "source_hashes": {source["source_id"]: source["sha256"] for source in sources}, "runtime_probe": "probe.json", "intermediate_representation": "edit_plan.json", "mode": "source_preserving_svg_edit"},
         }

@@ -46,7 +46,7 @@ def _default_work(out):
 GENERATED_ARTIFACTS = (
     "graphical_abstract.svg", "graphical_abstract.pdf", "graphical_abstract.png", "preview_gray.png", "source_original.svg",
     "brief.json", "panels.json", "encodings.json", "evidence.json", "graph.json", "sources.json", "data_map.json",
-    "layout_audit.json", "export_report.json", "change_log.json", "edit_audit.json", "edit_layout_audit.json",
+    "layout_audit.json", "export_report.json", "change_log.json", "edit_audit.json",
 )
 
 
